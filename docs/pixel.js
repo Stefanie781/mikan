@@ -35,19 +35,19 @@ const drawPixel = (() => {
     );
     const forward = spring(
       "forward",
-      Math.max(0, ...targets.map((p) => (p ? (p.y - 125) * 0.165 : 0))),
+      Math.max(0, ...targets.map((p) => (p ? (p.y - 125) * 0.12 : 0))),
       20,
     );
     const paws = targets.map((goal, i) => {
-      const rest = i ? 135 : 28;
+      const rest = i ? 136 : 31;
       const xGoal = goal
-        ? Math.max(i ? 111 : 54, Math.min(i ? 176 : 93, goal.x))
+        ? Math.max(i ? 111 : 59, Math.min(i ? 170 : 93, goal.x))
         : rest;
       const yGoal = goal
-        ? Math.max(102, Math.min(153, goal.y - 18))
+        ? Math.max(102, Math.min(147, goal.y - 20))
         : i
           ? 119
-          : 143;
+          : 139;
       const x = spring("x" + i, xGoal, 44);
       const y = spring("y" + i, yGoal, 40);
       const lift = Math.min(
@@ -108,6 +108,11 @@ const drawPixel = (() => {
         box(x + 1, 44, 7, 4, cream, 1);
       }
     c.translate(0, (sleep ? 9 : 0) + Math.round(Math.sin(t * (sleep ? 2 : 3))));
+    // Keep the eyes centered while adding height from ears to chin.
+    c.save();
+    c.translate(27.5, 25);
+    c.scale(1.08, 1.16);
+    c.translate(-27.5, -25);
     for (let side of [0, 1]) {
       c.save();
       if (side) {
@@ -157,6 +162,7 @@ const drawPixel = (() => {
       r(26, 34, 3, 2, "#f37787");
     }
     c.restore();
+    c.restore();
     if (action === "feed") {
       box(17, 40, 21, 8, "#448eb2");
       r(19, 41, 16, 2, "#94e0df");
@@ -202,12 +208,12 @@ const drawPixel = (() => {
       const sign = index ? 1 : -1;
       const x = Math.round(p.x / 2.5),
         y = Math.round(p.y / 2.5);
-      const sx = Math.round((index ? 134 : 73) / 2.5 + pose.lean * 0.32);
+      const sx = Math.round((index ? 137 : 69) / 2.5 + pose.lean * 0.32);
       const sy = Math.round((115 + pose.forward + Math.sin(t * 3) * 0.9) / 2.5);
       const ex =
         sx +
         (x - sx) * 0.45 +
-        sign * (6.5 - Math.min(3, Math.abs(x - sx) * 0.12));
+        sign * (5 - Math.min(3, Math.abs(x - sx) * 0.12));
       const ey = sy + Math.max(1, (y - sy) * 0.14) + p.lift * 0.14;
       const points = [];
       for (let i = 0; i <= 28; i++) {
@@ -216,7 +222,7 @@ const drawPixel = (() => {
         const point = [
           Math.round(v * v * sx + 2 * v * u * ex + u * u * x),
           Math.round(v * v * sy + 2 * v * u * ey + u * u * (y - 2)),
-          i < 14 ? 5 : 4,
+          i < 17 ? 4 : 3,
         ];
         points.push(point);
       }
