@@ -303,57 +303,182 @@ function desk(c, key, mouse, side, pressed, asleep) {
     panel(x - 9, y - 6, 18, 13, 6, cream);
     for (const dx of [-4, 4]) panel(x + dx - 1, y + 2, 2, 4, 1, stripe);
   }
-  function hardware() {
-    c.save();
-    c.translate(216, 326);
-    c.rotate(Math.PI);
+  // View the keyboard from across the desk. The front edge is wider.
+  function ramp(x, y, u, v, ...colors) {
+    const g = c.createLinearGradient(x, y, u, v);
+    colors.forEach((color, i) =>
+      g.addColorStop(i / (colors.length - 1), color),
+    );
+    return g;
   }
-  hardware();
-  panel(1, 114, 169, 96, 8, ink);
-  panel(4, 117, 163, 90, 5, "#b8a2cd");
-  const m = Math.round(mouse * 4);
-  panel(174, 128, 41, 67, 18, ink);
-  panel(177, 132 + m, 35, 60 - m, 15, mouse ? "#ff9578" : "#8de2dc");
-  panel(193, 132 + m, 3, 25, 1, ink);
-  panel(177, 157 + m, 35, 3, 1, ink);
-  panel(191, 140 + m, 7, 12, 3, ink);
-  panel(193, 142 + m, 3, 7, 1, cream);
+  const widthAt = (y) => 1 - (y - 114) * 0.00125;
+  const px = (x, y) => 130 + (85 - x) * widthAt(y);
+  const py = (y) => 202 - (y - 114) * 0.84;
+  function slab(offset, color) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(57, 121 + offset);
+    c.lineTo(203, 121 + offset);
+    c.quadraticCurveTo(209, 121 + offset, 209, 127 + offset);
+    c.lineTo(215, 196 + offset);
+    c.quadraticCurveTo(216, 204 + offset, 208, 204 + offset);
+    c.lineTo(52, 204 + offset);
+    c.quadraticCurveTo(44, 204 + offset, 45, 196 + offset);
+    c.lineTo(51, 127 + offset);
+    c.quadraticCurveTo(51, 121 + offset, 57, 121 + offset);
+    c.fill();
+  }
+  slab(11, "#29163147");
+  slab(9, ink);
+  slab(
+    6,
+    ramp(45, 0, 215, 0, "#755488", "#cba3d7", "#9776af", "#785995", "#553a71"),
+  );
+  slab(2, "#644878");
+  slab(0, ink);
+  c.save();
+  c.translate(130, 162);
+  c.scale(0.97, 0.94);
+  c.translate(-130, -162);
+  slab(0, ramp(55, 122, 70, 204, "#ffecf6", "#c2a6d6", "#9376b0", "#ddc5ed"));
+  c.restore();
+  panel(57, 204, 146, 1.4, 0.7, "#f1cff8");
+  for (let i = 0; i < 3; i++)
+    panel(58 + i * 5, 206, 3, 2, 1, active.size ? "#ffec86" : "#93ffe6");
   function keycap({ x, y, w, label, id }) {
     const down = active.has(id),
       special = [13, 0, 1, 2].includes(id);
-    const d = down ? 0 : 2;
-    if (down) panel(x - 1, y - 1, w + 2, 18, 3, "#ffeb7f");
-    panel(x, y, w, 16, 3, down ? "#b8284a" : "#665371");
+    const center = px(x + w / 2, y + 8),
+      top = py(y + 16);
+    const width = w * widthAt(y + 8),
+      left = center - width / 2;
+    const depth = down ? 1 : 3.6;
+    const front = top + 14;
+    const surface = front - depth - 10.8;
+    if (down) panel(left - 1.2, top - 1, width + 2.4, 16, 3, "#ffe784");
+    panel(left, top + 0.4, width, 14.2, 2.4, down ? "#9b183e" : "#58425e");
     panel(
-      x + 0.7,
-      y + d,
-      w - 1.4,
-      13.5,
+      left + 0.55,
+      surface + 0.5,
+      width - 1.1,
+      front - surface - 1.1,
       2,
-      down ? "#f22a57" : special ? "#ffbf62" : "#fff8e7",
+      down ? "#9b183e" : special ? "#be6134" : "#b69faa",
     );
-    panel(x + 2, y + 12 + d, w - 4, 1, 0, down ? "#ff9e91" : "#fff");
+    panel(
+      left + 0.9,
+      surface,
+      width - 1.8,
+      11,
+      2,
+      down
+        ? "#f22750"
+        : special
+          ? ramp(0, surface, 0, surface + 11, "#ffe296", "#ffae49")
+          : ramp(0, surface, 0, surface + 11, "#fffef5", "#f5e6db"),
+    );
+    panel(
+      left + 2,
+      surface + 0.3,
+      width - 4,
+      1,
+      0.5,
+      down ? "#ff99a0" : "#ffffff",
+    );
+    if (!down)
+      panel(
+        left + 2,
+        surface + 11,
+        width - 4,
+        0.85,
+        0.4,
+        special ? "#ffdc82" : "#efdbcb",
+      );
+    c.save();
+    c.translate(center, surface + 5.3);
+    c.rotate(Math.PI);
     c.fillStyle = down ? "white" : ink;
-    c.font = "bold " + (special ? 12 : 10) + "px monospace";
+    c.font = "bold " + (special ? 10.8 : 9.4) + "px monospace";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText(label, x + w / 2, y + 7.5 + d);
+    c.fillText(label, 0, 0);
+    c.restore();
   }
-  keyLayout.forEach(keycap);
+  [...keyLayout].reverse().forEach(keycap);
+  // A domed palm rest, split buttons and an inset rubber wheel.
+  function shell(offset, color) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(23, 126 + offset);
+    c.bezierCurveTo(3, 126 + offset, 5, 147 + offset, 2, 165 + offset);
+    c.bezierCurveTo(-1, 190 + offset, 6, 196 + offset, 22, 196 + offset);
+    c.bezierCurveTo(40, 196 + offset, 45, 186 + offset, 42, 165 + offset);
+    c.bezierCurveTo(40, 146 + offset, 42, 126 + offset, 23, 126 + offset);
+    c.fill();
+  }
+  shell(10, "#31193544");
+  shell(7, ink);
+  shell(4, ramp(2, 0, 42, 0, "#366680", "#4baca9", "#24536a"));
+  shell(1, ink);
+  c.save();
+  c.translate(22, 161);
+  c.scale(0.88, 0.925);
+  c.translate(-22, -161);
+  const sheen = c.createRadialGradient(15, 143, 1, 22, 153, 39);
+  ["#ecfff3", "#95f5e8", "#55c1c4", "#398899"].forEach((color, i) =>
+    sheen.addColorStop(i / 3, color),
+  );
+  shell(0, sheen);
+  c.clip();
+  const drop = mouse * 3;
+  for (let i = 0; i < 2; i++) {
+    const left = i ? 23 : 0;
+    panel(
+      left,
+      162 + drop,
+      21,
+      36,
+      3,
+      ramp(
+        left,
+        164,
+        left + 14,
+        194,
+        ...(mouse > 0
+          ? ["#ffdbac", "#ff906e", "#d85951"]
+          : ["#d3fff6", "#82e5df", "#439ca9"]),
+      ),
+    );
+    panel(left + 2, 163 + drop, 17, 1.4, 0.7, "#fff9db");
+  }
+  panel(21, 163, 2, 34, 1, ink);
+  panel(1, 160 + drop, 42, 2.2, 1, ink);
+  panel(17, 165 + drop, 10, 20, 5, "#337784");
+  panel(18, 166 + drop, 8, 18, 4, ink);
+  panel(20, 168 + drop, 4, 13, 2, "#ffe2a4");
+  for (let i = 0; i < 3; i++)
+    panel(20, 171 + drop + i * 3, 4, 1, 0.5, "#c58c63");
   c.restore();
   if (!asleep) {
     const last = [...active].pop();
     const target = keyLayout.find((k) => k.id === last);
-    const tx = target ? 216 - target.x - target.w / 2 : side ? 90 : 145;
-    const ty = target ? 326 - target.y - 17 : 130;
+    const tx = target
+      ? px(target.x + target.w / 2, target.y + 8)
+      : side
+        ? 90
+        : 145;
+    const ty = target ? py(target.y + 16) - 6 : 130;
     const reach = target ? 1 : key;
-    paw(31 - 10 * mouse, 147 + 20 * mouse, 83);
+    c.save();
+    c.shadowColor = "#37203f65";
+    c.shadowBlur = 6;
+    c.shadowOffsetY = 7;
+    paw(27 + 3 * mouse, 143 + 24 * mouse, 83);
     paw(138 + (tx - 138) * reach, 111 + (ty - 111) * reach + key * 3, 144);
+    c.restore();
     // Keep each lit key legible even during a multi-key chord.
     if (active.size) {
-      hardware();
       keyLayout.filter((k) => active.has(k.id)).forEach(keycap);
-      c.restore();
     }
   }
   c.restore();
