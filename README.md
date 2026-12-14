@@ -1,10 +1,10 @@
 # 🍊 Mikan 小橘
 
-常驻 Mac 右下角的像素橘猫。你在任意应用里打字，它就用左爪敲键盘。你点鼠标，它就用右爪按鼠标。
+常驻 Mac 右下角的像素橘猫。小橘会抬腕换键，伸爪时身体微微前倾。两侧的组合键可以双爪一起按，点击鼠标时右爪回到鼠标上。
 
 [在线玩](https://stefanie781.github.io/mikan/) · [下载 Mac 版](https://github.com/Stefanie781/mikan/releases/latest)
 
-![窗台上的小橘](preview.png)
+![小橘的双爪动作演示](motion.gif)
 
 ### 键盘可视化
 

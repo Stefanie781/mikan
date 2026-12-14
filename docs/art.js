@@ -138,13 +138,61 @@ function landscape(n) {
     r(x - 11, y - 15, 23, 3, "#ffa675");
   }
 }
+// Retarget mid-stride from the current pose, without delaying the key lights.
+const tracks = [{}, {}];
+function approach(t, target, index) {
+  const track = tracks[index],
+    homeX = index ? 137 : 25,
+    homeY = index ? 119 : 148;
+  const id = target?.id ?? -1;
+  if (track.last == null || t < track.last || t - track.last > 0.45)
+    Object.assign(track, {
+      time: t - 1,
+      fromX: homeX,
+      fromY: homeY,
+      x: homeX,
+      y: homeY,
+      id: -1,
+    });
+  track.last = t;
+  if (id !== track.id)
+    Object.assign(track, { time: t, fromX: track.x, fromY: track.y, id });
+  const u = Math.min(1, (t - track.time) / (target ? 0.078 : 0.16));
+  const mix = u * u * (3 - 2 * u),
+    lift = Math.sin(Math.PI * u);
+  const x = target
+    ? 130 +
+      (85 - target.x - target.w / 2) * (1 - (target.y + 8 - 114) * 0.00125)
+    : homeX;
+  const y = target ? 202 - (target.y + 16 - 114) * 0.84 - 6 : homeY;
+  track.x = track.fromX + (x - track.fromX) * mix;
+  track.y = track.fromY + (y - track.fromY) * mix - 8 * lift;
+  return { x: track.x, y: track.y, lift, contact: target ? mix : 0 };
+}
+function poseFor(t, mask, mouse) {
+  const targets = [null, null];
+  for (const raw of mask) {
+    const id = { 60: 56, 62: 59, 61: 58, 54: 55 }[raw] ?? raw;
+    const k = keyLayout.find((k) => k.id === id);
+    if (k) targets[k.x + k.w / 2 > 106 && !mouse ? 0 : 1] = k;
+  }
+  const left = approach(t, targets[0], 0),
+    right = approach(t, targets[1], 1);
+  return {
+    left,
+    right,
+    lean: (right.x - 137) * 0.13 - (left.x - 25) * 0.07,
+    forward: Math.max(0, right.y - 121, left.y - 149) * 0.19,
+  };
+}
 function draw(t, action, key = 0, mouse = 0, side = false, mask = new Set()) {
   const c = $("#cat").getContext("2d"),
     r = paint("#cat");
   c.setTransform(8, 0, 0, 8, 0, 0);
   c.clearRect(0, 0, 54, 54);
   c.save();
-  c.translate(11, 2);
+  const pose = poseFor(t, mask, mouse);
+  c.translate(11 + pose.lean / 4, 2 + pose.forward / 4);
   c.scale(0.66, 0.66);
   const sleep = action === "sleep",
     play = action === "play",
@@ -160,7 +208,7 @@ function draw(t, action, key = 0, mouse = 0, side = false, mask = new Set()) {
   }
   box(6, 47, 43, 4, "#35244055", 2);
   c.save();
-  c.translate(0, -lift - 3 + Math.round(Math.max(key, mouse) * 2));
+  c.translate(0, -lift - 3 + Math.round(Math.max(key, mouse)));
   for (let pass = 0; pass < 2; pass++)
     for (let i = 0; i < 15; i++) {
       let x = 34 + i,
@@ -242,7 +290,7 @@ function draw(t, action, key = 0, mouse = 0, side = false, mask = new Set()) {
   }
   c.restore();
   if (!play && action !== "feed")
-    desk(c, key, mouse, side, sleep ? new Set() : mask, sleep);
+    desk(c, key, mouse, side, sleep ? new Set() : mask, sleep, pose, t);
 }
 // Keyboard coordinates are defined from Mikan's seat, then rotated as a unit.
 const keyLayout = [];
@@ -276,7 +324,7 @@ addKey(54, 4, 40, "—", 49, "Space");
     ["ArrowLeft", "ArrowUp", "ArrowDown", "ArrowRight", "Backspace"][i],
   ),
 );
-function desk(c, key, mouse, side, pressed, asleep) {
+function desk(c, key, mouse, side, pressed, asleep, pose, t) {
   c.save();
   c.scale(0.25, 0.25);
   const active = new Set(
@@ -288,20 +336,91 @@ function desk(c, key, mouse, side, pressed, asleep) {
     c.roundRect(x, y, w, h, r);
     c.fill();
   }
-  function paw(x, y, base) {
-    c.strokeStyle = ink;
-    c.lineWidth = 19;
+  // Draw a tapered, curved foreleg with a tucked elbow and a soft wrist.
+  function paw(x, y, rootX, rootY, sign, pressure) {
+    const dx = x - rootX,
+      dy = y - rootY;
+    const length = Math.hypot(dx, dy);
+    const bend = Math.max(4, 23 - length * 0.14);
+    const elbowX = rootX + dx * 0.54 + sign * bend;
+    const elbowY = rootY + dy * 0.3 + Math.max(0, 12 - dy * 0.4);
+    const wristX = x + (elbowX - x) * 0.16,
+      wristY = y - 7;
+    const path = (u) => {
+      const v = 1 - u;
+      return [
+        v * v * rootX + 2 * v * u * elbowX + u * u * wristX,
+        v * v * rootY + 2 * v * u * elbowY + u * u * wristY,
+      ];
+    };
+    c.save();
+    c.lineJoin = "round";
     c.lineCap = "round";
+    const edge = [];
+    for (let i = 0; i <= 16; i++) {
+      const u = i / 16,
+        [a, b] = path(u);
+      const angle = Math.atan2(
+        (1 - u) * (elbowY - rootY) + u * (wristY - elbowY),
+        (1 - u) * (elbowX - rootX) + u * (wristX - elbowX),
+      );
+      const radius = 11.5 - 4 * u;
+      edge.push({
+        a,
+        b,
+        nx: Math.sin(angle) * radius,
+        ny: -Math.cos(angle) * radius,
+      });
+    }
     c.beginPath();
-    c.moveTo(base, 111);
-    c.lineTo(x, y);
+    for (const { a, b, nx, ny } of edge) c.lineTo(a + nx, b + ny);
+    for (const { a, b, nx, ny } of edge.slice().reverse())
+      c.lineTo(a - nx, b - ny);
+    c.closePath();
+    c.strokeStyle = ink;
+    c.lineWidth = 5.4;
     c.stroke();
-    c.strokeStyle = orange;
-    c.lineWidth = 13;
+    c.fillStyle = ramp(rootX, rootY, x, y, orange, orange, "#ef893d");
+    c.fill();
+    // Blend the shoulder into the orange coat.
+    c.beginPath();
+    c.arc(rootX, rootY, 11.6, 0, Math.PI * 2);
+    c.fill();
+    if (length > 25) {
+      for (const i of [6, 10]) {
+        const { a, b, nx, ny } = edge[i];
+        c.strokeStyle = stripe;
+        c.lineWidth = 3.4;
+        c.beginPath();
+        c.moveTo(a + sign * nx * 0.79, b + sign * ny * 0.79);
+        c.lineTo(a + sign * nx * 0.06, b + sign * ny * 0.06);
+        c.stroke();
+      }
+    }
+    c.translate(x, y);
+    c.rotate(Math.max(-0.5, Math.min(0.5, -dx / 118)));
+    c.scale(1 + pressure * 0.08, 1 - pressure * 0.1);
+    c.beginPath();
+    c.moveTo(-12, 1);
+    c.bezierCurveTo(-12, -13, 11, -15, 12, 0);
+    c.quadraticCurveTo(13, 9, 5, 9);
+    c.quadraticCurveTo(0, 12, -5, 9);
+    c.quadraticCurveTo(-12, 10, -12, 1);
+    c.closePath();
+    c.lineWidth = 2.8;
+    c.strokeStyle = ink;
+    c.fillStyle = ramp(0, -8, 0, 10, "#fffef0", "#fff2d0", "#ffcf93");
+    c.fill();
     c.stroke();
-    panel(x - 12, y - 9, 24, 19, 8, ink);
-    panel(x - 9, y - 6, 18, 13, 6, cream);
-    for (const dx of [-4, 4]) panel(x + dx - 1, y + 2, 2, 4, 1, stripe);
+    for (const toe of [-4, 4]) {
+      c.strokeStyle = "#b8734f";
+      c.lineWidth = 1.55;
+      c.beginPath();
+      c.moveTo(toe, 5);
+      c.lineTo(toe, 8);
+      c.stroke();
+    }
+    c.restore();
   }
   // View the keyboard from across the desk. The front edge is wider.
   function ramp(x, y, u, v, ...colors) {
@@ -460,22 +579,30 @@ function desk(c, key, mouse, side, pressed, asleep) {
     panel(20, 171 + drop + i * 3, 4, 1, 0.5, "#c58c63");
   c.restore();
   if (!asleep) {
-    const last = [...active].pop();
-    const target = keyLayout.find((k) => k.id === last);
-    const tx = target
-      ? px(target.x + target.w / 2, target.y + 8)
-      : side
-        ? 90
-        : 145;
-    const ty = target ? py(target.y + 16) - 6 : 130;
-    const reach = target ? 1 : key;
-    c.save();
-    c.shadowColor = "#37203f65";
-    c.shadowBlur = 6;
-    c.shadowOffsetY = 7;
-    paw(27 + 3 * mouse, 143 + 24 * mouse, 83);
-    paw(138 + (tx - 138) * reach, 111 + (ty - 111) * reach + key * 3, 144);
-    c.restore();
+    const breathe = Math.sin(t * 3) * 1.4;
+    const contact = pose.right.contact;
+    const tap = !active.size && pose.right.y < 125 ? key * 4 : 0;
+    function shadow(x, y, lift) {
+      c.fillStyle = "rgba(46,23,58," + (0.24 - 0.12 * lift) + ")";
+      c.beginPath();
+      c.ellipse(x, y + 8 + lift * 3, 12 + lift * 2, 5, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+    const mx = pose.left.x + mouse * 4,
+      my = pose.left.y + mouse * 10 + breathe * 0.28;
+    const kx = pose.right.x,
+      ky = pose.right.y + tap + (active.size ? 1 : breathe * 0.55);
+    shadow(mx, my, pose.left.lift);
+    shadow(kx, ky, pose.right.lift);
+    paw(
+      mx,
+      my,
+      82 + pose.lean * 0.45,
+      110 + pose.forward * 0.65 + breathe,
+      -1,
+      Math.max(mouse, pose.left.contact),
+    );
+    paw(kx, ky, 144 + pose.lean, 110 + pose.forward + breathe, 1, contact);
     // Keep each lit key legible even during a multi-key chord.
     if (active.size) {
       keyLayout.filter((k) => active.has(k.id)).forEach(keycap);

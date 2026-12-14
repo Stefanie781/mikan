@@ -208,4 +208,8 @@ if (!bridge) {
   });
   window.addEventListener("pointerdown", () => pulse(false, true));
 }
-setInterval(render, 40);
+function animate() {
+  render();
+  requestAnimationFrame(animate);
+}
+if (typeof requestAnimationFrame === "function") requestAnimationFrame(animate);
