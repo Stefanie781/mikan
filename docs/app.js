@@ -45,8 +45,6 @@ function act(key) {
     ({ sleep: "熟睡中", feed: "吃鱼中", play: "追球中", pet: "呼噜呼噜" }[
       key
     ] || "陪伴中");
-  $("output").classList.remove("keys");
-  shown = 0;
   $("output").textContent = {
     sleep: "呼噜噜… 晚安",
     wake: "伸个懒腰～",
@@ -55,7 +53,7 @@ function act(key) {
     pet: ["再摸一下嘛 ♡", "最喜欢你啦！", "喵呜～ 好舒服"][
       (Math.random() * 3) | 0
     ],
-    idle: window.startHint || "试试按住 W + D",
+    idle: window.startHint || "喵～ 我是小橘！",
   }[key];
   $("output").hidden = false;
   timer = setTimeout(() => {
@@ -100,7 +98,6 @@ cat.onkeydown = (e) => {
 function tick() {
   $("time").textContent = new Date().toTimeString().slice(0, 5);
 }
-let shown = 0;
 theme();
 place();
 tick();
@@ -121,7 +118,6 @@ function syncLighting(state) {
 }
 function notice(message) {
   const bubble = $("output");
-  bubble.classList.remove("keys");
   bubble.textContent = message;
   bubble.hidden = false;
   setTimeout(() => {
@@ -169,20 +165,6 @@ function render() {
   const press = (start) =>
     Math.max(0, Math.min(1, (230 - (now - start)) / 115));
   const visible = sleeping ? new Set() : visibleKeys(now);
-  const bubble = $("output");
-  const badge = [13, 0, 1, 2]
-    .filter((id) => visible.has(id) && !sleeping)
-    .map((id) => keyLayout.find((k) => k.id === id).label)
-    .join(" + ");
-  if (badge && (badge !== shown || bubble.hidden)) {
-    bubble.classList.add("keys");
-    bubble.hidden = false;
-    bubble.textContent = badge;
-  } else if (!badge && shown) {
-    bubble.hidden = true;
-    bubble.classList.remove("keys");
-  }
-  shown = badge;
   const paintFrame = appearance === "pixel" ? drawPixel : draw;
   paintFrame(
     now / 1000,

@@ -530,8 +530,7 @@ function desk(c, key, mouse, side, pressed, asleep, pose, t, pixelPaws = null) {
   for (let i = 0; i < 3; i++)
     panel(58 + i * 5, 206, 3, 2, 1, active.size ? "#ffec86" : "#93ffe6");
   function keycap({ x, y, w, label, id }) {
-    const down = active.has(id),
-      special = [13, 0, 1, 2].includes(id);
+    const down = active.has(id);
     const center = px(x + w / 2, y + 8),
       top = py(y + 16);
     const width = w * widthAt(y + 8),
@@ -547,7 +546,7 @@ function desk(c, key, mouse, side, pressed, asleep, pose, t, pixelPaws = null) {
       width - 1.1,
       front - surface - 1.1,
       2,
-      down ? "#9b183e" : special ? "#be6134" : "#b69faa",
+      down ? "#9b183e" : "#b69faa",
     );
     panel(
       left + 0.9,
@@ -557,9 +556,7 @@ function desk(c, key, mouse, side, pressed, asleep, pose, t, pixelPaws = null) {
       2,
       down
         ? "#f22750"
-        : special
-          ? ramp(0, surface, 0, surface + 11, "#ffe296", "#ffae49")
-          : ramp(0, surface, 0, surface + 11, "#fffef5", "#f5e6db"),
+        : ramp(0, surface, 0, surface + 11, "#fffef5", "#f5e6db"),
     );
     panel(
       left + 2,
@@ -569,20 +566,12 @@ function desk(c, key, mouse, side, pressed, asleep, pose, t, pixelPaws = null) {
       0.5,
       down ? "#ff99a0" : "#ffffff",
     );
-    if (!down)
-      panel(
-        left + 2,
-        surface + 11,
-        width - 4,
-        0.85,
-        0.4,
-        special ? "#ffdc82" : "#efdbcb",
-      );
+    if (!down) panel(left + 2, surface + 11, width - 4, 0.85, 0.4, "#efdbcb");
     c.save();
     c.translate(center, surface + 5.3);
     c.rotate(Math.PI);
     c.fillStyle = down ? "white" : ink;
-    c.font = "bold " + (special ? 10.8 : 9.4) + "px monospace";
+    c.font = "bold 9.4px monospace";
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillText(label, 0, 0);
