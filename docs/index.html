@@ -1,25 +1,251 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>小橘 · Mikan</title>
-<style>
-*{box-sizing:border-box}body{--ink:#422e46;--paper:#fff7de;margin:0;min-height:100svh;display:grid;place-items:center;color:var(--ink);background:radial-gradient(#e1bba5 1px,transparent 1.4px) 0 0/17px 17px,#ffe9cc;font:bold 15px system-ui}
-body.night{background-color:#373450;background-image:radial-gradient(#575170 1px,transparent 1.4px)}
-main{width:min(92vw,780px);margin:30px auto}article{background:var(--paper);border:3px solid;border-radius:18px;box-shadow:6px 7px var(--ink);overflow:hidden}
-header,footer,nav,button,a{display:flex;align-items:center;gap:9px}
-header,footer{padding:13px 4%}header{border-bottom:3px solid;background:#ffcb87}
-b{font:1000 23px monospace;letter-spacing:2px}button,a{font:inherit;color:inherit;cursor:pointer;justify-content:center;border:0;background:none;text-decoration:none;padding:5px}button:hover,a:hover{color:#ad4935}canvas{display:block;image-rendering:pixelated;width:100%}section{position:relative;border-bottom:3px solid}
-#cat{width:20%;position:absolute;left:40%;bottom:9%;cursor:grab;touch-action:none}
-output{position:absolute;left:50%;top:30%;transform:translateX(-50%);background:#fffbed;padding:8px 14px;border:2px solid;border-radius:12px;white-space:nowrap;font-size:clamp(12px,2vw,16px);box-shadow:2px 2px}
-output:after{content:'';position:absolute;left:49%;bottom:-7px;width:10px;height:10px;border:solid;border-width:0 2px 2px 0;background:#fffbed;transform:rotate(45deg)}
-nav{padding:0 4% 4%;gap:3%}nav button{flex:1;background:#ffc488;border:2px solid;border-radius:9px;padding:12px 0;box-shadow:2px 3px var(--ink)}nav button:nth-child(2){background:#ffbdc0}nav button:last-child{background:#ccc1f6}nav button:active{transform:translate(2px,3px);box-shadow:none}
-footer{padding-block:3%}time,#theme{margin-left:auto}time{font: bold 16px monospace}small{font-weight:500}aside{display:flex;justify-content:center;gap:20px;margin-top:24px;font-size:13px}.night aside{color:white}
-.float{background:none!important;overflow:hidden}.float main,.float article,.float section{margin:0;width:100%;height:100vh;border:none;background:none;box-shadow:none}.float header,.float footer,.float nav,.float aside,.float #sky{display:none}.float #cat{width:80%;left:10%;bottom:0}.float output{top:2%;font-size:12px;padding:5px 8px}
-@media(max-width:530px){output{top:18%}small{display:none}nav button{gap:4px;font-size:14px}b{font-size:19px}footer{font-size:13px}time{font-size:13px}}
-</style>
-<main><article>
-<header><canvas width="16" height="16" style="width:30px" id="logo"></canvas><b>MIKAN</b><small>云端小屋</small><button id="theme">☾ 切换夜景</button></header>
-<section><canvas width="360" height="190" id="sky"></canvas><canvas id="cat" width="54" height="54" role="button" tabindex="0" aria-label="摸摸小橘，拖动可移动"></canvas><output aria-live="polite"></output></section>
-<footer><span id="status"></span><small>· 拖动小猫换位置</small><time></time></footer>
-<nav><button id="feed">🐟 喂食</button><button id="play">🧶 玩耍</button><button id="sleep">💤 睡觉</button></nav>
-</article><aside><a href="https://github.com/Stefanie781/mikan/releases/latest">↓ 下载 Mac 桌宠</a><a href="https://github.com/Stefanie781/mikan">GitHub ↗</a></aside></main>
-<script src="art.js"></script><script src="app.js"></script></html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>小橘 · Mikan</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      --ink: #422e46;
+      --paper: #fff7de;
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      background:
+        radial-gradient(#e1bba5 1px, transparent 1.4px) 0 0/17px 17px,
+        #ffe9cc;
+      font: bold 15px system-ui;
+    }
+    body.night {
+      background-color: #373450;
+      background-image: radial-gradient(#575170 1px, transparent 1.4px);
+    }
+    main {
+      width: min(92vw, 780px);
+      margin: 30px auto;
+    }
+    article {
+      background: var(--paper);
+      border: 3px solid;
+      border-radius: 18px;
+      box-shadow: 6px 7px var(--ink);
+      overflow: hidden;
+    }
+    header,
+    footer,
+    nav,
+    button,
+    a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    header,
+    footer {
+      padding: 13px 4%;
+    }
+    header {
+      border-bottom: 3px solid;
+      background: #ffcb87;
+    }
+    b {
+      font: 1000 23px monospace;
+      letter-spacing: 2px;
+    }
+    button,
+    a {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      justify-content: center;
+      border: 0;
+      background: none;
+      text-decoration: none;
+      padding: 5px;
+    }
+    button:hover,
+    a:hover {
+      color: #ad4935;
+    }
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+      width: 100%;
+    }
+    section {
+      position: relative;
+      border-bottom: 3px solid;
+    }
+    #cat {
+      width: 20%;
+      position: absolute;
+      left: 40%;
+      bottom: 9%;
+      cursor: grab;
+      touch-action: none;
+    }
+    output {
+      position: absolute;
+      left: 50%;
+      top: 30%;
+      transform: translateX(-50%);
+      background: #fffbed;
+      padding: 8px 14px;
+      border: 2px solid;
+      border-radius: 12px;
+      white-space: nowrap;
+      font-size: clamp(12px, 2vw, 16px);
+      box-shadow: 2px 2px;
+    }
+    output:after {
+      content: "";
+      position: absolute;
+      left: 49%;
+      bottom: -7px;
+      width: 10px;
+      height: 10px;
+      border: solid;
+      border-width: 0 2px 2px 0;
+      background: #fffbed;
+      transform: rotate(45deg);
+    }
+    nav {
+      padding: 0 4% 4%;
+      gap: 3%;
+    }
+    nav button {
+      flex: 1;
+      background: #ffc488;
+      border: 2px solid;
+      border-radius: 9px;
+      padding: 12px 0;
+      box-shadow: 2px 3px var(--ink);
+    }
+    nav button:nth-child(2) {
+      background: #ffbdc0;
+    }
+    nav button:last-child {
+      background: #ccc1f6;
+    }
+    nav button:active {
+      transform: translate(2px, 3px);
+      box-shadow: none;
+    }
+    footer {
+      padding-block: 3%;
+    }
+    time,
+    #theme {
+      margin-left: auto;
+    }
+    time {
+      font: bold 16px monospace;
+    }
+    small {
+      font-weight: 500;
+    }
+    aside {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 24px;
+      font-size: 13px;
+    }
+    .night aside {
+      color: white;
+    }
+    .float {
+      background: none !important;
+      overflow: hidden;
+    }
+    .float main,
+    .float article,
+    .float section {
+      margin: 0;
+      width: 100%;
+      height: 100vh;
+      border: none;
+      background: none;
+      box-shadow: none;
+    }
+    .float header,
+    .float footer,
+    .float nav,
+    .float aside,
+    .float #sky {
+      display: none;
+    }
+    .float #cat {
+      width: 80%;
+      left: 10%;
+      bottom: 0;
+    }
+    .float output {
+      top: 2%;
+      font-size: 12px;
+      padding: 5px 8px;
+    }
+    @media (max-width: 530px) {
+      output {
+        top: 18%;
+      }
+      small {
+        display: none;
+      }
+      nav button {
+        gap: 4px;
+        font-size: 14px;
+      }
+      b {
+        font-size: 19px;
+      }
+      footer {
+        font-size: 13px;
+      }
+      time {
+        font-size: 13px;
+      }
+    }
+  </style>
+  <main>
+    <article>
+      <header>
+        <canvas width="16" height="16" style="width: 30px" id="logo"></canvas
+        ><b>MIKAN</b><small>云端小屋</small
+        ><button id="theme">☾ 切换夜景</button>
+      </header>
+      <section>
+        <canvas width="360" height="190" id="sky"></canvas
+        ><canvas
+          id="cat"
+          width="54"
+          height="54"
+          role="button"
+          tabindex="0"
+          aria-label="摸摸小橘，拖动可移动"
+        ></canvas
+        ><output aria-live="polite"></output>
+      </section>
+      <footer>
+        <span id="status"></span><small>· 拖动小猫换位置</small><time></time>
+      </footer>
+      <nav>
+        <button id="feed">🐟 喂食</button><button id="play">🧶 玩耍</button
+        ><button id="sleep">💤 睡觉</button>
+      </nav>
+    </article>
+    <aside>
+      <a href="https://github.com/Stefanie781/mikan/releases/latest"
+        >↓ 下载 Mac 桌宠</a
+      ><a href="https://github.com/Stefanie781/mikan">GitHub ↗</a>
+    </aside>
+  </main>
+  <script src="art.js"></script>
+  <script src="app.js"></script>
+</html>
