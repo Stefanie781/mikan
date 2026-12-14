@@ -63,7 +63,17 @@ window.contentView = web
 let file = Bundle.main.resourceURL!.appendingPathComponent("docs/index.html")
 web.loadFileURL(URL(string: file.absoluteString + "#desktop")!, allowingReadAccessTo: file.deletingLastPathComponent())
 window.orderFrontRegardless()
-// Sample only system-wide aggregate counts. No event tap or input payload.
+// Four physical positions only. No text conversion, history or event tap.
+let movementKeys: [CGKeyCode] = [13, 0, 1, 2] // W A S D
+func movementMask() -> Int {
+    var mask = 0
+    for (index, code) in movementKeys.enumerated() {
+        if CGEventSource.keyState(.combinedSessionState, key: code) {
+            mask |= 1 << index
+        }
+    }
+    return mask
+}
 struct Activity {
     static func total(_ type: CGEventType) -> UInt32 {
         CGEventSource.counterForEventType(.combinedSessionState, eventType: type)
@@ -72,14 +82,17 @@ struct Activity {
     let clicks = total(.leftMouseDown) &+ total(.rightMouseDown) &+ total(.otherMouseDown)
 }
 var last = Activity()
-let sampler = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { _ in
+var lastMask = 0
+let sampler = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { _ in
     let current = Activity()
     let key = current.keys != last.keys
     let click = current.clicks != last.clicks
     last = current
-    if key || click {
-        web.evaluateJavaScript("pulse(\(key),\(click))")
+    let mask = movementMask()
+    if key || click || mask != lastMask {
+        lastMask = mask
+        web.evaluateJavaScript("pulse(\(key),\(click),\(mask))")
     }
 }
-sampler.tolerance = 0.005
+sampler.tolerance = 0.002
 app.run()
