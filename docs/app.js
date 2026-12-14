@@ -45,7 +45,7 @@ function act(key) {
     pet: ["再摸一下嘛 ♡", "最喜欢你啦！", "喵呜～ 好舒服"][
       (Math.random() * 3) | 0
     ],
-    idle: "试试按住 W + D",
+    idle: window.startHint || "试试按住 W + D",
   }[key];
   $("output").hidden = false;
   timer = setTimeout(() => {
@@ -97,72 +97,89 @@ tick();
 setInterval(tick, 10000);
 act(sleeping ? "sleep" : "idle");
 
-// Bit order: W A S D. Keep a brief flash for taps between animation frames.
-let held = 0;
-const until = [0, 0, 0, 0];
-function visibleKeys(now) {
-  return until.reduce(
-    (bits, end, i) => (now < end ? bits | (1 << i) : bits),
-    held,
-  );
+function notice(message) {
+  const bubble = $("output");
+  bubble.classList.remove("keys");
+  bubble.textContent = message;
+  bubble.hidden = false;
+  setTimeout(() => {
+    if (bubble.textContent === message) bubble.hidden = true;
+  }, 3500);
 }
-let keyStart = -Infinity,
-  mouseStart = -Infinity,
-  side = false;
-function pulse(key, mouse, mask = held) {
-  const added = mask & ~held;
-  held = mask;
-  if (!sleeping)
-    for (let i = 0; i < 4; i++)
-      if (added & (1 << i)) until[i] = performance.now() + 155;
-  if (sleeping) return;
+let held = new Set(),
+  side = false,
+  keyStart = -Infinity,
+  mouseStart = -Infinity;
+const flash = new Map();
+function pulse(key, mouse, positions = [...held]) {
   const now = performance.now();
-  if (key || added) {
+  const next = new Set(positions);
+  for (const id of next)
+    if (!held.has(id)) {
+      key = true;
+      if (!sleeping) flash.set(id, now + (window.tryKeys ? 1000 : 205));
+    }
+  held = next;
+  if (sleeping) return;
+  if (key) {
     side = !side;
     keyStart = now;
   }
   if (mouse) mouseStart = now;
   render();
 }
+function visibleKeys(now) {
+  const visible = new Set(held);
+  for (const [id, end] of flash) {
+    if (end > now) visible.add(id);
+    else flash.delete(id);
+  }
+  return visible;
+}
 function render() {
   const now = performance.now();
   const press = (start) =>
-    Math.max(0, Math.min(1, (225 - (now - start)) / 110));
-  const visible = sleeping ? 0 : visibleKeys(now);
+    Math.max(0, Math.min(1, (230 - (now - start)) / 115));
+  const visible = sleeping ? new Set() : visibleKeys(now);
   const bubble = $("output");
-  if (visible && (visible !== shown || bubble.hidden)) {
+  const badge = [13, 0, 1, 2]
+    .filter((id) => held.has(id) && !sleeping)
+    .map((id) => keyLayout.find((k) => k.id === id).label)
+    .join(" + ");
+  if (badge && (badge !== shown || bubble.hidden)) {
     bubble.classList.add("keys");
     bubble.hidden = false;
-    bubble.textContent = [..."WASD"]
-      .filter((_, i) => visible & (1 << i))
-      .join(" + ");
-  } else if (!visible && shown) {
+    bubble.textContent = badge;
+  } else if (!badge && shown) {
     bubble.hidden = true;
     bubble.classList.remove("keys");
   }
-  shown = visible;
-  draw(
-    now / 1000,
-    action,
-    press(keyStart),
-    press(mouseStart),
-    side,
-    visibleKeys(now),
-  );
+  shown = badge;
+  draw(now / 1000, action, press(keyStart), press(mouseStart), side, visible);
 }
 if (!bridge) {
   const controls = new Map(
-    ["KeyW", "KeyA", "KeyS", "KeyD"].map((code, i) => [code, 1 << i]),
+    keyLayout.flatMap((k) => k.codes.map((code) => [code, k.id])),
   );
-  window.addEventListener("keydown", (e) =>
-    pulse(true, false, held | (controls.get(e.code) || 0)),
-  );
-  window.addEventListener("keyup", (e) =>
-    pulse(false, false, held & ~(controls.get(e.code) || 0)),
-  );
+  const pressed = new Set();
+  function update(e) {
+    if (e.type === "keydown") pressed.add(e.code);
+    else pressed.delete(e.code);
+    pulse(
+      e.type === "keydown",
+      false,
+      [...pressed]
+        .filter((code) => controls.has(code))
+        .map((code) => controls.get(code)),
+    );
+  }
+  window.addEventListener("keydown", update);
+  window.addEventListener("keyup", update);
   window.addEventListener("blur", () => {
-    held = 0;
-    until.fill(0);
+    pressed.clear();
+    held.clear();
+    flash.clear();
+    render();
   });
   window.addEventListener("pointerdown", () => pulse(false, true));
 }

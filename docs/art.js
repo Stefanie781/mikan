@@ -138,7 +138,7 @@ function landscape(n) {
     r(x - 11, y - 15, 23, 3, "#ffa675");
   }
 }
-function draw(t, action, key = 0, mouse = 0, side = false, mask = 0) {
+function draw(t, action, key = 0, mouse = 0, side = false, mask = new Set()) {
   const c = $("#cat").getContext("2d"),
     r = paint("#cat");
   c.setTransform(8, 0, 0, 8, 0, 0);
@@ -242,102 +242,119 @@ function draw(t, action, key = 0, mouse = 0, side = false, mask = 0) {
   }
   c.restore();
   if (!play && action !== "feed")
-    desk(c, key, mouse, side, sleep ? 0 : mask, sleep);
+    desk(c, key, mouse, side, sleep ? new Set() : mask, sleep);
 }
-// Draw the hardware at a finer resolution than the pixel-art character.
-function desk(c, key, mouse, side, mask, asleep) {
+// Keyboard coordinates are defined from Mikan's seat, then rotated as a unit.
+const keyLayout = [];
+function addKey(x, row, w, label, id, ...codes) {
+  keyLayout.push({ x, y: 118 + row * 18, w, label, id, codes });
+}
+function row(labels, ids, y, x) {
+  [...labels].forEach((label, i) =>
+    addKey(x + 16 * i, y, 15, label, ids[i], (y ? "Key" : "Digit") + label),
+  );
+}
+row("1234567890", [18, 19, 20, 21, 23, 22, 26, 28, 25, 29], 0, 6);
+row("QWERTYUIOP", [12, 13, 14, 15, 17, 16, 32, 34, 31, 35], 1, 6);
+row("ASDFGHJKL", [0, 1, 2, 3, 5, 4, 38, 40, 37], 2, 6);
+row("ZXCVBNM", [6, 7, 8, 9, 11, 45, 46], 3, 20);
+addKey(150, 2, 15, "↵", 36, "Enter", "NumpadEnter");
+addKey(6, 3, 13, "⇧", 56, "ShiftLeft", "ShiftRight");
+addKey(132, 3, 15, ",", 43, "Comma");
+addKey(148, 3, 17, ".", 47, "Period");
+addKey(6, 4, 15, "⌃", 59, "ControlLeft", "ControlRight");
+addKey(22, 4, 15, "⌥", 58, "AltLeft", "AltRight");
+addKey(38, 4, 15, "⌘", 55, "MetaLeft", "MetaRight");
+addKey(54, 4, 40, "—", 49, "Space");
+["←", "↑", "↓", "→", "⌫"].forEach((label, i) =>
+  addKey(
+    95 + 14 * i,
+    4,
+    13,
+    label,
+    [123, 126, 125, 124, 51][i],
+    ["ArrowLeft", "ArrowUp", "ArrowDown", "ArrowRight", "Backspace"][i],
+  ),
+);
+function desk(c, key, mouse, side, pressed, asleep) {
   c.save();
   c.scale(0.25, 0.25);
+  const active = new Set(
+    [...pressed].map((id) => ({ 60: 56, 62: 59, 61: 58, 54: 55 })[id] ?? id),
+  );
   function panel(x, y, w, h, r, color) {
     c.fillStyle = color;
     c.beginPath();
     c.roundRect(x, y, w, h, r);
     c.fill();
   }
-  panel(1, 124, 169, 89, 9, ink);
-  panel(4, 127, 163, 81, 6, "#947cb3");
-  panel(5, 127, 161, 77, 5, "#c2aed8");
-  function cap(x, y, w, label, down = false, special = false) {
-    const depth = down ? 3 : 0;
-    panel(x, y, w, 17, 3, down ? "#b4384d" : "#695679");
+  function paw(x, y, base) {
+    c.strokeStyle = ink;
+    c.lineWidth = 19;
+    c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(base, 111);
+    c.lineTo(x, y);
+    c.stroke();
+    c.strokeStyle = orange;
+    c.lineWidth = 13;
+    c.stroke();
+    panel(x - 12, y - 9, 24, 19, 8, ink);
+    panel(x - 9, y - 6, 18, 13, 6, cream);
+    for (const dx of [-4, 4]) panel(x + dx - 1, y + 2, 2, 4, 1, stripe);
+  }
+  function hardware() {
+    c.save();
+    c.translate(216, 326);
+    c.rotate(Math.PI);
+  }
+  hardware();
+  panel(1, 114, 169, 96, 8, ink);
+  panel(4, 117, 163, 90, 5, "#b8a2cd");
+  const m = Math.round(mouse * 4);
+  panel(174, 128, 41, 67, 18, ink);
+  panel(177, 132 + m, 35, 60 - m, 15, mouse ? "#ff9578" : "#8de2dc");
+  panel(193, 132 + m, 3, 25, 1, ink);
+  panel(177, 157 + m, 35, 3, 1, ink);
+  panel(191, 140 + m, 7, 12, 3, ink);
+  panel(193, 142 + m, 3, 7, 1, cream);
+  function keycap({ x, y, w, label, id }) {
+    const down = active.has(id),
+      special = [13, 0, 1, 2].includes(id);
+    const d = down ? 0 : 2;
+    if (down) panel(x - 1, y - 1, w + 2, 18, 3, "#ffeb7f");
+    panel(x, y, w, 16, 3, down ? "#b8284a" : "#665371");
     panel(
-      x + 0.75,
-      y + depth,
-      w - 1.5,
-      13,
+      x + 0.7,
+      y + d,
+      w - 1.4,
+      13.5,
       2,
-      down ? "#ed375d" : special ? "#ffbe64" : "#fff8e8",
+      down ? "#f22a57" : special ? "#ffbf62" : "#fff8e7",
     );
-    panel(x + 2, y + depth, w - 4, 1, 0, down ? "#ffb3bd" : "#fff");
+    panel(x + 2, y + 12 + d, w - 4, 1, 0, down ? "#ff9e91" : "#fff");
     c.fillStyle = down ? "white" : ink;
-    c.font = "bold " + (special ? 13 : 10) + "px monospace";
+    c.font = "bold " + (special ? 12 : 10) + "px monospace";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText(label, x + w / 2, y + 7.5 + depth);
+    c.fillText(label, x + w / 2, y + 7.5 + d);
   }
-  const rows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
-  rows.forEach((row, i) => {
-    const x = [6, 9, 20][i],
-      y = 129 + 19 * i;
-    [...row].forEach((letter, j) => {
-      const bit = "WASD".indexOf(letter);
-      cap(
-        x + 16 * j,
-        y,
-        15,
-        letter,
-        bit >= 0 && !!(mask & (1 << bit)),
-        bit >= 0,
-      );
-    });
-  });
-  cap(153, 148, 12, "↵");
-  cap(6, 167, 13, "↑");
-  cap(132, 167, 15, ",");
-  cap(148, 167, 17, ".");
-  cap(6, 186, 21, "fn");
-  cap(28, 186, 20, "⌘");
-  cap(49, 186, 75, "——");
-  cap(125, 186, 19, "◀");
-  cap(145, 186, 20, "▶");
-  const m = Math.round(mouse * 6);
-  panel(174, 141 + m, 41, 66 - m, 18, ink);
-  panel(177, 144 + m, 35, 57 - m, 16, mouse ? "#ff997f" : "#8de2dc");
-  panel(193, 144 + m, 3, 25, 1, ink);
-  panel(177, 167 + m, 35, 3, 1, ink);
-  panel(191, 151 + m, 7, 12, 3, ink);
-  panel(193, 153 + m, 3, 7, 1, cream);
+  keyLayout.forEach(keycap);
+  c.restore();
   if (!asleep) {
-    function paw(x, y, base) {
-      c.strokeStyle = ink;
-      c.lineWidth = 20;
-      c.lineCap = "round";
-      c.beginPath();
-      c.moveTo(base, 114);
-      c.lineTo(x, y);
-      c.stroke();
-      c.strokeStyle = orange;
-      c.lineWidth = 14;
-      c.stroke();
-      panel(x - 14, y - 10, 28, 21, 9, ink);
-      panel(x - 11, y - 7, 22, 15, 7, cream);
-      for (const dx of [-4, 4]) panel(x + dx - 1, y + 3, 2, 5, 1, stripe);
+    const last = [...active].pop();
+    const target = keyLayout.find((k) => k.id === last);
+    const tx = target ? 216 - target.x - target.w / 2 : side ? 90 : 145;
+    const ty = target ? 326 - target.y - 17 : 130;
+    const reach = target ? 1 : key;
+    paw(31 - 10 * mouse, 147 + 20 * mouse, 83);
+    paw(138 + (tx - 138) * reach, 111 + (ty - 111) * reach + key * 3, 144);
+    // Keep each lit key legible even during a multi-key chord.
+    if (active.size) {
+      hardware();
+      keyLayout.filter((k) => active.has(k.id)).forEach(keycap);
+      c.restore();
     }
-    const target =
-      mask & 8
-        ? 48
-        : mask & 4
-          ? 32
-          : mask & 2
-            ? 16
-            : mask & 1
-              ? 30
-              : side
-                ? 115
-                : 70;
-    const strike = mask ? Math.max(0.68, key) : key;
-    paw(80 + (target - 80) * strike, 116 + 11 * strike, 84);
-    paw(180 + 9 * mouse, 133 + 13 * mouse, 148);
   }
   c.restore();
 }
