@@ -258,11 +258,12 @@ function draw(t, action, key = 0, mouse = 0, side = false, mask = new Set()) {
     return g;
   }
   const cx = 100 + dx,
-    cy = 90 + breath + dip + (sleep ? 12 : 0);
+    cy = 93 + breath + dip + (sleep ? 12 : 0);
   // The tail curls behind the body. Motion travels from its base to the tip.
   const wave = Math.sin(t * 1.92) * 7 + Math.sin(3 * t) * 2;
   c.save();
-  c.translate(154, 135);
+  c.translate(146 + dx * 0.4, 134);
+  c.scale(0.94, 0.94);
   c.beginPath();
   c.moveTo(-12, 0);
   c.bezierCurveTo(28, 8, 60, -12, 40 + wave, -40);
@@ -295,21 +296,21 @@ function draw(t, action, key = 0, mouse = 0, side = false, mask = new Set()) {
   oval(
     cx + 2,
     128 + breath * 0.3,
-    72,
-    37,
+    60,
+    34,
     shade(97, 54, amber, "#ef8039"),
     outline,
   );
-  oval(cx, 132, 43, 25, milk);
+  oval(cx, 131, 35, 24, milk);
   for (let i = 0; i < 2; i++) {
     const sign = i ? 1 : -1;
     const p = paws[i],
-      sx = cx + sign * 46;
-    const elbow = sx + sign * 19;
+      sx = cx + sign * 39;
+    const elbow = sx + sign * 16;
     const arm = (color, w) =>
       curve(color, w, sx, 123 + breath * 0.4, elbow, 120, p.x, p.y - 6);
-    arm(outline, 36);
-    arm(amber, 30);
+    arm(outline, 31);
+    arm(amber, 25);
     curve(
       tabby,
       4,
@@ -325,6 +326,7 @@ function draw(t, action, key = 0, mouse = 0, side = false, mask = new Set()) {
   c.save();
   c.translate(cx, cy);
   c.rotate(tilt);
+  c.scale(0.82, 0.87);
   for (const s of [-1, 1]) {
     c.save();
     c.scale(s, 1);
@@ -349,9 +351,9 @@ function draw(t, action, key = 0, mouse = 0, side = false, mask = new Set()) {
     c.beginPath();
     c.moveTo(-60, -20);
     c.bezierCurveTo(-45, -54, 41, -55, 60, -20);
-    c.bezierCurveTo(72, 1, 79, 21, 57, 34);
-    c.bezierCurveTo(32, 50, -31, 50, -57, 34);
-    c.bezierCurveTo(-78, 21, -72, 0, -60, -20);
+    c.bezierCurveTo(72, 1, 76, 21, 54, 34);
+    c.bezierCurveTo(29, 50, -29, 50, -54, 34);
+    c.bezierCurveTo(-76, 21, -72, 0, -60, -20);
     c.closePath();
   }
   cheeks();
@@ -379,9 +381,9 @@ function draw(t, action, key = 0, mouse = 0, side = false, mask = new Set()) {
   c.restore();
   c.beginPath();
   c.moveTo(-60, -20);
-  c.bezierCurveTo(-72, 0, -78, 21, -57, 34);
-  c.bezierCurveTo(-31, 50, 32, 50, 57, 34);
-  c.bezierCurveTo(79, 21, 72, 1, 60, -20);
+  c.bezierCurveTo(-72, 0, -76, 21, -54, 34);
+  c.bezierCurveTo(-29, 50, 29, 50, 54, 34);
+  c.bezierCurveTo(76, 21, 72, 1, 60, -20);
   shape(null, outline, 3.4);
   curve(outline, 3.4, -27, -40.2, -2, -48.6, 27, -40.2);
   c.save();
@@ -649,7 +651,7 @@ function desk(c, key, mouse, side, pressed, asleep, pose, t) {
     c.rotate(
       Math.max(-0.31, Math.min(0.31, (index ? 145 - x : 53 - x) * 0.009)),
     );
-    c.scale(1 + p.down * 0.08, 1 - p.down * 0.09);
+    c.scale(0.92 + p.down * 0.08, 0.94 - p.down * 0.09);
     c.beginPath();
     c.moveTo(-16, 2);
     c.bezierCurveTo(-17, -17, 14, -19, 16, 0);
