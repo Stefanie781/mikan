@@ -4,7 +4,7 @@ import WebKit
 final class PetWindow: NSWindow {
     let web = WKWebView()
     func addHint() {
-        let text = !lighting ? "键位高亮已暂停" : CGPreflightListenEventAccess() ? "试试按住 W + D" : "右键开启键位高亮"
+        let text = !lighting ? "键位高亮已暂停" : CGPreflightListenEventAccess() ? "键位高亮已开启" : "未授权 · 右键开启"
         web.configuration.userContentController.addUserScript(WKUserScript(source:"window.startHint='\(text)'", injectionTime:.atDocumentStart, forMainFrameOnly:true))
     }
     var start = NSPoint.zero
@@ -35,6 +35,7 @@ final class PetWindow: NSWindow {
         lighting = true
         UserDefaults.standard.set(false, forKey:"lightingDisabled")
         if !CGPreflightListenEventAccess() {
+            NSApp.activate(ignoringOtherApps: true)
             if !CGRequestListenEventAccess() {
                 if let url = URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
                     NSWorkspace.shared.open(url)
@@ -72,6 +73,8 @@ final class PetWindow: NSWindow {
         case .rightMouseDown:
             let menu = NSMenu()
             let active = lighting && CGPreflightListenEventAccess()
+            let status = menu.addItem(withTitle: active ? "键位高亮 · 已开启" : lighting ? "键位高亮 · 缺少输入监控权限" : "键位高亮 · 已暂停", action:nil, keyEquivalent:"")
+            status.isEnabled = false
             let option = active ? "关闭跨应用键位高亮" : "开启跨应用键位高亮…"
             for (title, key) in [(option,active ? "off" : "on"),(testing ? "退出试键" : "本机试键（Esc 退出）","test"),("摸摸小橘","pet"),("喂小鱼干","feed"),("玩毛线球","play"),("睡觉 / 叫醒","sleep"),("退出小橘","quit")] {
                 let item = menu.addItem(withTitle: title, action: #selector(selectItem(_:)), keyEquivalent: "")
@@ -142,6 +145,7 @@ struct Activity {
 var last = Activity()
 var previous = Set<CGKeyCode>()
 var permitted = CGPreflightListenEventAccess()
+var lastState = window.lighting ? (permitted ? 1 : 0) : -1
 var refresh = 0
 let sampler = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { _ in
     let current = Activity()
@@ -150,11 +154,17 @@ let sampler = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { 
     last = current
     if window.testing { return }
     refresh += 1
-    if refresh >= 120 {
+    if refresh >= 60 {
         permitted = CGPreflightListenEventAccess()
         refresh = 0
     }
-    let now = permitted && window.lighting ? Set(positions.filter {
+    let state = window.lighting ? (permitted ? 1 : 0) : -1
+    if state != lastState {
+        lastState = state
+        previous.removeAll()
+        web.evaluateJavaScript("syncLighting(\(state))")
+    }
+    let now = state == 1 ? Set(positions.filter {
         CGEventSource.keyState(.combinedSessionState, key: $0)
     }) : []
     if key || click || now != previous {

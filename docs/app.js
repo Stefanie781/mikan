@@ -97,6 +97,18 @@ tick();
 setInterval(tick, 10000);
 act(sleeping ? "sleep" : "idle");
 
+function syncLighting(state) {
+  held.clear();
+  flash.clear();
+  render();
+  notice(
+    state === 1
+      ? "键位高亮已开启"
+      : state === 0
+        ? "未授权 · 右键开启"
+        : "键位高亮已暂停",
+  );
+}
 function notice(message) {
   const bubble = $("output");
   bubble.classList.remove("keys");
@@ -113,11 +125,16 @@ let held = new Set(),
 const flash = new Map();
 function pulse(key, mouse, positions = [...held]) {
   const now = performance.now();
-  const next = new Set(positions);
+  const incoming = new Set(positions);
+  // Preserve the order of real presses, even if native key IDs arrive sorted.
+  const next = new Set([...held].filter((id) => incoming.has(id)));
+  for (const id of incoming) next.add(id);
+  for (const id of flash.keys())
+    if (next.size && !next.has(id)) flash.delete(id);
   for (const id of next)
     if (!held.has(id)) {
       key = true;
-      if (!sleeping) flash.set(id, now + (window.tryKeys ? 1000 : 205));
+      if (!sleeping) flash.set(id, now + (window.tryKeys ? 450 : 95));
     }
   held = next;
   if (sleeping) return;
@@ -131,7 +148,8 @@ function pulse(key, mouse, positions = [...held]) {
 function visibleKeys(now) {
   const visible = new Set(held);
   for (const [id, end] of flash) {
-    if (end > now) visible.add(id);
+    if (end > now && !held.size) visible.add(id);
+    else if (end > now && held.has(id)) continue;
     else flash.delete(id);
   }
   return visible;
@@ -143,7 +161,7 @@ function render() {
   const visible = sleeping ? new Set() : visibleKeys(now);
   const bubble = $("output");
   const badge = [13, 0, 1, 2]
-    .filter((id) => held.has(id) && !sleeping)
+    .filter((id) => visible.has(id) && !sleeping)
     .map((id) => keyLayout.find((k) => k.id === id).label)
     .join(" + ");
   if (badge && (badge !== shown || bubble.hidden)) {
@@ -155,7 +173,14 @@ function render() {
     bubble.classList.remove("keys");
   }
   shown = badge;
-  draw(now / 1000, action, press(keyStart), press(mouseStart), side, visible);
+  draw(
+    now / 1000,
+    visible.size ? "" : action,
+    press(keyStart),
+    press(mouseStart),
+    side,
+    visible,
+  );
 }
 if (!bridge) {
   const controls = new Map(
