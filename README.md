@@ -1,6 +1,6 @@
 # 🍊 Mikan 小橘
 
-常驻 Mac 右下角的像素橘猫。小橘会抬腕换键，伸爪时身体微微前倾。两侧的组合键可以双爪一起按，点击鼠标时右爪回到鼠标上。
+常驻 Mac 右下角的手绘橘猫。小橘会抬腕换键，伸爪时身体微微前倾。两侧的组合键可以双爪一起按，点击鼠标时右爪回到鼠标上。
 
 [在线玩](https://stefanie781.github.io/mikan/) · [下载 Mac 版](https://github.com/Stefanie781/mikan/releases/latest)
 
@@ -39,7 +39,7 @@ Mac 版在获得授权且高亮开启时，约每秒 60 次查询 Core Graphics 
 
 ### 项目结构
 
-- docs/art.js 用 Canvas 绘制像素场景与逐帧动作。
+- docs/art.js 用 Canvas 绘制手绘小橘和像素场景与逐帧动作。
 - docs/app.js 处理交互和本地存储。
 - mac/main.swift 使用 AppKit 和 WebKit 加载内置页面，处理窗口拖动和右键菜单。
 
