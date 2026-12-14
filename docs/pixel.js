@@ -1,50 +1,67 @@
-// Original pixel tabby, with its own independent motion state.
+// Keep the two forelegs independent. Key lights follow the real keys;
+// elbows stay close to the chest even at the ends of the keyboard.
 const drawPixel = (() => {
-  const tracks = [{}, {}];
-  function approach(t, target, index) {
-    const track = tracks[index],
-      homeX = index ? 137 : 25,
-      homeY = index ? 119 : 148;
-    const id = target?.id ?? -1;
-    if (track.last == null || t < track.last || t - track.last > 0.45)
-      Object.assign(track, {
-        time: t - 1,
-        fromX: homeX,
-        fromY: homeY,
-        x: homeX,
-        y: homeY,
-        id: -1,
-      });
-    track.last = t;
-    if (id !== track.id)
-      Object.assign(track, { time: t, fromX: track.x, fromY: track.y, id });
-    const u = Math.min(1, (t - track.time) / (target ? 0.078 : 0.16));
-    const mix = u * u * (3 - 2 * u),
-      lift = Math.sin(Math.PI * u);
-    const x = target
-      ? 130 +
-        (85 - target.x - target.w / 2) * (1 - (target.y + 8 - 114) * 0.00125)
-      : homeX;
-    const y = target ? 202 - (target.y + 16 - 114) * 0.84 - 6 : homeY;
-    track.x = track.fromX + (x - track.fromX) * mix;
-    track.y = track.fromY + (y - track.fromY) * mix - 8 * lift;
-    return { x: track.x, y: track.y, lift, contact: target ? mix : 0 };
-  }
-  function poseFor(t, mask, mouse) {
+  const joints = {};
+  let lastFrame;
+  function poseFor(t, mask, mouse, key, side) {
+    const elapsed = t - lastFrame;
+    lastFrame = t;
+    function spring(name, goal, rate) {
+      const reset = !(elapsed >= 0 && elapsed < 0.4);
+      if (reset || !joints[name]) joints[name] = { p: goal, v: 0 };
+      const j = joints[name],
+        dt = reset ? 0 : elapsed;
+      const offset = j.p - goal,
+        velocity = j.v + rate * offset;
+      const decay = Math.exp(-rate * dt);
+      j.p = goal + (offset + velocity * dt) * decay;
+      j.v = (j.v - rate * velocity * dt) * decay;
+      return j.p;
+    }
     const targets = [null, null];
+    let focus = 104;
     for (const raw of mask) {
       const id = { 60: 56, 62: 59, 61: 58, 54: 55 }[raw] ?? raw;
       const k = keyLayout.find((k) => k.id === id);
-      if (k) targets[k.x + k.w / 2 > 106 && !mouse ? 0 : 1] = k;
+      if (!k) continue;
+      focus = 130 + (85 - k.x - k.w / 2) * (1 - (k.y + 8 - 114) * 0.00125);
+      const index = focus < 107 && !mouse ? 0 : 1;
+      targets[index] = { x: focus, y: 202 - (k.y + 16 - 114) * 0.84 };
     }
-    const left = approach(t, targets[0], 0),
-      right = approach(t, targets[1], 1);
-    return {
-      left,
-      right,
-      lean: (right.x - 137) * 0.13 - (left.x - 25) * 0.07,
-      forward: Math.max(0, right.y - 121, left.y - 149) * 0.19,
-    };
+    const lean = spring(
+      "lean",
+      mask.size ? (focus - 108) * 0.129 : -3 * mouse,
+      17,
+    );
+    const forward = spring(
+      "forward",
+      Math.max(0, ...targets.map((p) => (p ? (p.y - 125) * 0.165 : 0))),
+      20,
+    );
+    const paws = targets.map((goal, i) => {
+      const rest = i ? 135 : 28;
+      const xGoal = goal
+        ? Math.max(i ? 111 : 54, Math.min(i ? 176 : 93, goal.x))
+        : rest;
+      const yGoal = goal
+        ? Math.max(102, Math.min(153, goal.y - 18))
+        : i
+          ? 119
+          : 143;
+      const x = spring("x" + i, xGoal, 44);
+      const y = spring("y" + i, yGoal, 40);
+      const lift = Math.min(
+        9,
+        Math.hypot(joints["x" + i].v, joints["y" + i].v) * 0.012,
+      );
+      const contact = spring(
+        "press" + i,
+        goal ? 1 : i ? (!mask.size ? key : 0) : mouse,
+        48,
+      );
+      return { x, y: y + contact * 5 - lift, contact, lift };
+    });
+    return { paws, lean, forward };
   }
   function draw(t, action, key = 0, mouse = 0, side = false, mask = new Set()) {
     const c = $("#cat").getContext("2d"),
@@ -52,8 +69,8 @@ const drawPixel = (() => {
     c.setTransform(8, 0, 0, 8, 0, 0);
     c.clearRect(0, 0, 54, 54);
     c.save();
-    const pose = poseFor(t, mask, mouse);
-    c.translate(11 + pose.lean / 4, 2 + pose.forward / 4);
+    const pose = poseFor(t, mask, mouse, key, side);
+    c.translate(8.5 + pose.lean / 4, 3.25 + pose.forward / 4);
     c.scale(0.66, 0.66);
     const sleep = action === "sleep",
       play = action === "play",
@@ -169,119 +186,100 @@ const drawPixel = (() => {
         pixelPaws,
       );
   }
-  function pixelPaws(c, key, mouse, active, asleep, pose, t, ramp) {
-    // Draw a tapered, curved foreleg with a tucked elbow and a soft wrist.
-    function paw(x, y, rootX, rootY, sign, pressure) {
-      const dx = x - rootX,
-        dy = y - rootY;
-      const length = Math.hypot(dx, dy);
-      const bend = Math.max(4, 23 - length * 0.14);
-      const elbowX = rootX + dx * 0.54 + sign * bend;
-      const elbowY = rootY + dy * 0.3 + Math.max(0, 12 - dy * 0.4);
-      const wristX = x + (elbowX - x) * 0.16,
-        wristY = y - 7;
-      const path = (u) => {
-        const v = 1 - u;
-        return [
-          v * v * rootX + 2 * v * u * elbowX + u * u * wristX,
-          v * v * rootY + 2 * v * u * elbowY + u * u * wristY,
+  function pixelPaws(c, key, mouse, active, asleep, pose, t) {
+    if (asleep) return;
+    // Build the silhouette on a grid matching the head sprite.
+    c.save();
+    c.scale(2.5, 2.5);
+    const stamp = (x, y, r, color) => {
+      c.fillStyle = color;
+      for (let k = -r; k <= r; k++) {
+        const span = Math.floor(Math.sqrt((r + 0.32) ** 2 - k * k));
+        c.fillRect(x - span, y + k, span * 2 + 1, 1);
+      }
+    };
+    for (const [index, p] of pose.paws.entries()) {
+      const sign = index ? 1 : -1;
+      const x = Math.round(p.x / 2.5),
+        y = Math.round(p.y / 2.5);
+      const sx = Math.round((index ? 134 : 73) / 2.5 + pose.lean * 0.32);
+      const sy = Math.round((115 + pose.forward + Math.sin(t * 3) * 0.9) / 2.5);
+      const ex =
+        sx +
+        (x - sx) * 0.45 +
+        sign * (6.5 - Math.min(3, Math.abs(x - sx) * 0.12));
+      const ey = sy + Math.max(1, (y - sy) * 0.14) + p.lift * 0.14;
+      const points = [];
+      for (let i = 0; i <= 28; i++) {
+        const u = i / 28,
+          v = 1 - u;
+        const point = [
+          Math.round(v * v * sx + 2 * v * u * ex + u * u * x),
+          Math.round(v * v * sy + 2 * v * u * ey + u * u * (y - 2)),
+          i < 14 ? 5 : 4,
         ];
-      };
-      c.save();
-      c.lineJoin = "round";
-      c.lineCap = "round";
-      const edge = [];
-      for (let i = 0; i <= 16; i++) {
-        const u = i / 16,
-          [a, b] = path(u);
-        const angle = Math.atan2(
-          (1 - u) * (elbowY - rootY) + u * (wristY - elbowY),
-          (1 - u) * (elbowX - rootX) + u * (wristX - elbowX),
-        );
-        const radius = 11.5 - 4 * u;
-        edge.push({
-          a,
-          b,
-          nx: Math.sin(angle) * radius,
-          ny: -Math.cos(angle) * radius,
-        });
+        points.push(point);
       }
-      c.beginPath();
-      for (const { a, b, nx, ny } of edge) c.lineTo(a + nx, b + ny);
-      for (const { a, b, nx, ny } of edge.slice().reverse())
-        c.lineTo(a - nx, b - ny);
-      c.closePath();
-      c.strokeStyle = ink;
-      c.lineWidth = 5.4;
-      c.stroke();
-      c.fillStyle = ramp(rootX, rootY, x, y, orange, orange, "#ef893d");
-      c.fill();
-      // Blend the shoulder into the orange coat.
-      c.beginPath();
-      c.arc(rootX, rootY, 11.6, 0, Math.PI * 2);
-      c.fill();
-      if (length > 25) {
-        for (const i of [6, 10]) {
-          const { a, b, nx, ny } = edge[i];
-          c.strokeStyle = stripe;
-          c.lineWidth = 3.4;
-          c.beginPath();
-          c.moveTo(a + sign * nx * 0.79, b + sign * ny * 0.79);
-          c.lineTo(a + sign * nx * 0.06, b + sign * ny * 0.06);
-          c.stroke();
-        }
-      }
-      c.translate(x, y);
-      c.rotate(Math.max(-0.5, Math.min(0.5, -dx / 118)));
-      c.scale(1 + pressure * 0.08, 1 - pressure * 0.1);
-      c.beginPath();
-      c.moveTo(-12, 1);
-      c.bezierCurveTo(-12, -13, 11, -15, 12, 0);
-      c.quadraticCurveTo(13, 9, 5, 9);
-      c.quadraticCurveTo(0, 12, -5, 9);
-      c.quadraticCurveTo(-12, 10, -12, 1);
-      c.closePath();
-      c.lineWidth = 2.8;
-      c.strokeStyle = ink;
-      c.fillStyle = ramp(0, -8, 0, 10, "#fffef0", "#fff2d0", "#ffcf93");
-      c.fill();
-      c.stroke();
-      for (const toe of [-4, 4]) {
-        c.strokeStyle = "#b8734f";
-        c.lineWidth = 1.55;
-        c.beginPath();
-        c.moveTo(toe, 5);
-        c.lineTo(toe, 8);
-        c.stroke();
-      }
-      c.restore();
-    }
-    if (!asleep) {
-      const breathe = Math.sin(t * 3) * 1.4;
-      const contact = pose.right.contact;
-      const tap = !active.size && pose.right.y < 125 ? key * 4 : 0;
-      function shadow(x, y, lift) {
-        c.fillStyle = "rgba(46,23,58," + (0.24 - 0.12 * lift) + ")";
-        c.beginPath();
-        c.ellipse(x, y + 8 + lift * 3, 12 + lift * 2, 5, 0, 0, Math.PI * 2);
-        c.fill();
-      }
-      const mx = pose.left.x + mouse * 4,
-        my = pose.left.y + mouse * 10 + breathe * 0.28;
-      const kx = pose.right.x,
-        ky = pose.right.y + tap + (active.size ? 1 : breathe * 0.55);
-      shadow(mx, my, pose.left.lift);
-      shadow(kx, ky, pose.right.lift);
-      paw(
-        mx,
-        my,
-        82 + pose.lean * 0.45,
-        110 + pose.forward * 0.65 + breathe,
-        -1,
-        Math.max(mouse, pose.left.contact),
+      c.fillStyle = "#39234044";
+      c.fillRect(x - 5, y + 3 + Math.round(p.lift / 3), 11, 3);
+      const steps = points.filter(
+        ([x, y, r], i) =>
+          !i ||
+          x !== points[i - 1][0] ||
+          y !== points[i - 1][1] ||
+          r !== points[i - 1][2],
       );
-      paw(kx, ky, 144 + pose.lean, 110 + pose.forward + breathe, 1, contact);
+      for (const [a, b, r] of steps) stamp(a, b, r, ink);
+      for (const [a, b, r] of steps) stamp(a, b, r - 1, orange);
+      // Blend at the shoulder, then shade the outside of the elbow.
+      stamp(sx - sign, sy, 3, orange);
+      const [a, b] = points[10];
+      c.fillStyle = stripe;
+      c.fillRect(a + sign * 2 - 1, b - 2, 2, 3);
+      if (y - sy > 9) {
+        const [u, v] = points[17];
+        c.fillRect(u + sign * 2 - 1, v, 2, 2);
+      }
+      const pressed = p.contact > 0.7 && p.lift < 2;
+      const paw = pressed
+        ? [
+            "...#####...",
+            ".##ccccc##.",
+            "#ccccccccc#",
+            "#ccccccccc#",
+            "#ccccccccc#",
+            "#ccscccscc#",
+            ".##tooot##.",
+            "...#####...",
+          ]
+        : [
+            "...#####...",
+            "..#ccccc#..",
+            ".#ccccccc#.",
+            "#ccccccccc#",
+            "#ccccccccc#",
+            "#ccccccccc#",
+            "#ccscccscc#",
+            ".#ctccctc#.",
+            "..#ooooo#..",
+            "...#####...",
+          ];
+      const palette = {
+        "#": ink,
+        c: cream,
+        t: "#c87547",
+        s: "#e4a05e",
+        o: "#ffd096",
+      };
+      for (const [row, pixels] of paw.entries()) {
+        for (const [col, ch] of [...pixels].entries())
+          if (ch !== ".") {
+            c.fillStyle = palette[ch];
+            c.fillRect(x - 5 + col, y - (pressed ? 3 : 5) + row, 1, 1);
+          }
+      }
     }
+    c.restore();
   }
   return draw;
 })();
