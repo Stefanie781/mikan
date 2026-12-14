@@ -7,6 +7,16 @@ let night = localStorage.night === "true",
   timer,
   drag,
   pos = Number(localStorage.pos || 50);
+let appearance = "hand";
+function setAppearance(value) {
+  appearance = value === "pixel" ? "pixel" : "hand";
+  for (const style of ["hand", "pixel"])
+    $("#" + style).setAttribute("aria-pressed", String(style === appearance));
+  if (!bridge) localStorage.appearance = appearance;
+  render();
+}
+for (const style of ["hand", "pixel"])
+  $("#" + style).onclick = () => setAppearance(style);
 function theme() {
   document.body.classList.toggle("night", night);
   $("#theme").textContent = night ? "☀ 切换晚霞" : "☾ 切换夜景";
@@ -173,7 +183,8 @@ function render() {
     bubble.classList.remove("keys");
   }
   shown = badge;
-  draw(
+  const paintFrame = appearance === "pixel" ? drawPixel : draw;
+  paintFrame(
     now / 1000,
     visible.size ? "" : action,
     press(keyStart),
@@ -208,6 +219,7 @@ if (!bridge) {
   });
   window.addEventListener("pointerdown", () => pulse(false, true));
 }
+setAppearance(bridge ? window.initialAppearance : localStorage.appearance);
 function animate() {
   render();
   requestAnimationFrame(animate);

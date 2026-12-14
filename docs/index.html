@@ -141,8 +141,50 @@
     footer {
       padding-block: 3%;
     }
+    #styles {
+      display: flex;
+      gap: 2px;
+      border: 1.5px solid var(--ink);
+      padding: 2px;
+      border-radius: 10px;
+      background: #fff5dc;
+    }
+    #styles button {
+      font-size: 14px;
+      padding: 5px 12px;
+      border-radius: 7px;
+    }
+    #styles [aria-pressed="true"] {
+      background: var(--ink);
+      color: #fff7df;
+    }
+    @media (max-width: 610px) {
+      header small {
+        display: none;
+      }
+      header {
+        gap: 5px;
+        padding: 10px 3%;
+      }
+      #styles button {
+        font-size: 12px;
+        padding: 5px 7px;
+      }
+      #theme {
+        font-size: 12px;
+        padding: 3px;
+      }
+    }
+    @media (max-width: 370px) {
+      #logo {
+        display: none;
+      }
+      header b {
+        font-size: 16px;
+      }
+    }
     time,
-    #theme {
+    #styles {
       margin-left: auto;
     }
     time {
@@ -194,10 +236,14 @@
       font: 900 15px monospace;
       letter-spacing: 1px;
       box-shadow: none;
-      pointer-events:none;
+      pointer-events: none;
     }
-    output.keys::after {display:none}
-    .float output.keys {font-size: 15px}
+    output.keys::after {
+      display: none;
+    }
+    .float output.keys {
+      font-size: 15px;
+    }
     .float output {
       top: 2%;
       font-size: 12px;
@@ -229,8 +275,12 @@
     <article>
       <header>
         <canvas width="16" height="16" style="width: 30px" id="logo"></canvas
-        ><b>MIKAN</b><small>云端小屋</small
-        ><button id="theme">☾ 切换夜景</button>
+        ><b>MIKAN</b><small>云端小屋</small>
+        <div id="styles" role="group" aria-label="小橘外观">
+          <button id="hand" aria-pressed="true">手绘</button>
+          <button id="pixel" aria-pressed="false">像素</button>
+        </div>
+        <button id="theme">☾ 切换夜景</button>
       </header>
       <section>
         <canvas width="360" height="190" id="sky"></canvas
@@ -259,5 +309,6 @@
     </aside>
   </main>
   <script src="art.js"></script>
+  <script src="pixel.js"></script>
   <script src="app.js"></script>
 </html>

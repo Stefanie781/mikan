@@ -3,9 +3,16 @@ import WebKit
 
 final class PetWindow: NSWindow {
     let web = WKWebView()
+    var petStyle: String {
+        get { UserDefaults.standard.string(forKey: "petStyle") == "pixel" ? "pixel" : "hand" }
+        set {
+            UserDefaults.standard.set(newValue, forKey: "petStyle")
+            web.evaluateJavaScript("setAppearance('\(newValue)')")
+        }
+    }
     func addHint() {
         let text = !lighting ? "键位高亮已暂停" : CGPreflightListenEventAccess() ? "键位高亮已开启" : "未授权 · 右键开启"
-        web.configuration.userContentController.addUserScript(WKUserScript(source:"window.startHint='\(text)'", injectionTime:.atDocumentStart, forMainFrameOnly:true))
+        web.configuration.userContentController.addUserScript(WKUserScript(source:"window.startHint='\(text)';window.initialAppearance='\(petStyle)'", injectionTime:.atDocumentStart, forMainFrameOnly:true))
     }
     var start = NSPoint.zero
     var origin = NSPoint.zero
@@ -72,6 +79,13 @@ final class PetWindow: NSWindow {
             if !moved { interact("pet") }
         case .rightMouseDown:
             let menu = NSMenu()
+            for (name, style) in [("手绘小橘","hand"),("像素小橘","pixel")] {
+                let item = menu.addItem(withTitle: name, action: #selector(selectItem(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = style
+                item.state = petStyle == style ? .on : .off
+            }
+            menu.addItem(.separator())
             let active = lighting && CGPreflightListenEventAccess()
             let status = menu.addItem(withTitle: active ? "键位高亮 · 已开启" : lighting ? "键位高亮 · 缺少输入监控权限" : "键位高亮 · 已暂停", action:nil, keyEquivalent:"")
             status.isEnabled = false
@@ -88,6 +102,7 @@ final class PetWindow: NSWindow {
     @objc func selectItem(_ item: NSMenuItem) {
         guard let key = item.representedObject as? String else { return }
         switch key {
+        case "hand", "pixel": petStyle = key
         case "quit": NSApp.terminate(nil)
         case "on": requestLighting()
         case "off":

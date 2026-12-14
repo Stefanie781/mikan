@@ -10,8 +10,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIdentifier</key><string>io.github.stefanie781.mikan</string>
 <key>CFBundleExecutable</key><string>Mikan</string>
 <key>CFBundleName</key><string>Mikan</string>
-<key>CFBundleVersion</key><string>9</string>
-<key>CFBundleShortVersionString</key><string>1.6.1</string>
+<key>CFBundleVersion</key><string>10</string>
+<key>CFBundleShortVersionString</key><string>1.7.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSInputMonitoringUsageDescription</key><string>在其他应用中按键时点亮小橘的对应键帽。仅本机显示，不保存按键历史。</string>
 <key>LSUIElement</key><true/>

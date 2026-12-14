@@ -467,7 +467,7 @@ addKey(54, 4, 40, "—", 49, "Space");
     ["ArrowLeft", "ArrowUp", "ArrowDown", "ArrowRight", "Backspace"][i],
   ),
 );
-function desk(c, key, mouse, side, pressed, asleep, pose, t) {
+function desk(c, key, mouse, side, pressed, asleep, pose, t, pixelPaws = null) {
   c.save();
   c.scale(0.25, 0.25);
   const active = new Set(
@@ -505,8 +505,13 @@ function desk(c, key, mouse, side, pressed, asleep, pose, t) {
     c.fill();
   }
   c.save();
-  c.translate(0, 52);
-  c.scale(1, 0.76);
+  function perspective() {
+    if (!pixelPaws) {
+      c.translate(0, 52);
+      c.scale(1, 0.76);
+    }
+  }
+  perspective();
   slab(11, "#29163147");
   slab(9, ink);
   slab(
@@ -639,46 +644,47 @@ function desk(c, key, mouse, side, pressed, asleep, pose, t) {
     panel(20, 171 + drop + i * 3, 4, 1, 0.5, "#c58c63");
   c.restore();
   c.restore();
-  for (const [index, p] of pose.paws.entries()) {
-    const x = p.x,
-      y = p.y + (asleep ? 1 : 0);
-    c.save();
-    c.translate(x, y);
-    c.fillStyle = "#381e343d";
-    c.beginPath();
-    c.ellipse(1, 8 + p.lift, 17, 7, 0, 0, Math.PI * 2);
-    c.fill();
-    c.rotate(
-      Math.max(-0.31, Math.min(0.31, (index ? 145 - x : 53 - x) * 0.009)),
-    );
-    c.scale(0.92 + p.down * 0.08, 0.94 - p.down * 0.09);
-    c.beginPath();
-    c.moveTo(-16, 2);
-    c.bezierCurveTo(-17, -17, 14, -19, 16, 0);
-    c.quadraticCurveTo(17, 11, 7, 11);
-    c.quadraticCurveTo(0, 15, -7, 11);
-    c.quadraticCurveTo(-16, 12, -16, 2);
-    c.closePath();
-    c.fillStyle = ramp(0, -11, 0, 13, "#fffef1", "#fff5df", "#ffd19a");
-    c.fill();
-    c.lineWidth = 3;
-    c.strokeStyle = "#502e32";
-    c.stroke();
-    c.lineCap = "round";
-    c.strokeStyle = "#bc7549";
-    c.lineWidth = 1.8;
-    for (const u of [-5, 5]) {
+  if (pixelPaws) pixelPaws(c, key, mouse, active, asleep, pose, t, ramp);
+  else
+    for (const [index, p] of pose.paws.entries()) {
+      const x = p.x,
+        y = p.y + (asleep ? 1 : 0);
+      c.save();
+      c.translate(x, y);
+      c.fillStyle = "#381e343d";
       c.beginPath();
-      c.moveTo(u, 6);
-      c.lineTo(u, 10);
+      c.ellipse(1, 8 + p.lift, 17, 7, 0, 0, Math.PI * 2);
+      c.fill();
+      c.rotate(
+        Math.max(-0.31, Math.min(0.31, (index ? 145 - x : 53 - x) * 0.009)),
+      );
+      c.scale(0.92 + p.down * 0.08, 0.94 - p.down * 0.09);
+      c.beginPath();
+      c.moveTo(-16, 2);
+      c.bezierCurveTo(-17, -17, 14, -19, 16, 0);
+      c.quadraticCurveTo(17, 11, 7, 11);
+      c.quadraticCurveTo(0, 15, -7, 11);
+      c.quadraticCurveTo(-16, 12, -16, 2);
+      c.closePath();
+      c.fillStyle = ramp(0, -11, 0, 13, "#fffef1", "#fff5df", "#ffd19a");
+      c.fill();
+      c.lineWidth = 3;
+      c.strokeStyle = "#502e32";
       c.stroke();
+      c.lineCap = "round";
+      c.strokeStyle = "#bc7549";
+      c.lineWidth = 1.8;
+      for (const u of [-5, 5]) {
+        c.beginPath();
+        c.moveTo(u, 6);
+        c.lineTo(u, 10);
+        c.stroke();
+      }
+      c.restore();
     }
-    c.restore();
-  }
   if (active.size) {
     c.save();
-    c.translate(0, 52);
-    c.scale(1, 0.76);
+    perspective();
     keyLayout.filter((k) => active.has(k.id)).forEach(keycap);
     c.restore();
   }
