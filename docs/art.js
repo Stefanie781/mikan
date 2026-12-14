@@ -138,7 +138,7 @@ function landscape(n) {
     r(x - 11, y - 15, 23, 3, "#ffa675");
   }
 }
-function draw(t, action) {
+function draw(t, action, key = 0, mouse = 0, side = false) {
   const c = $("#cat").getContext("2d"),
     r = paint("#cat");
   c.clearRect(0, 0, 54, 54);
@@ -156,7 +156,7 @@ function draw(t, action) {
   }
   box(6, 47, 43, 4, "#35244055", 2);
   c.save();
-  c.translate(0, -lift);
+  c.translate(0, -lift - 3 + Math.round(Math.max(key, mouse) * 2));
   for (let pass = 0; pass < 2; pass++)
     for (let i = 0; i < 15; i++) {
       let x = 34 + i,
@@ -220,6 +220,48 @@ function draw(t, action) {
     r(26, 34, 3, 2, "#f37787");
   }
   c.restore();
+  if (!play && action !== "feed") {
+    // Keyboard with two alternating strike zones, and a separate mouse.
+    box(1, 41, 35, 12, ink);
+    box(2, 42, 33, 9, "#9982ba", 1);
+    for (let row = 0; row < 3; row++)
+      for (let i = 0; i < 8; i++)
+        r(
+          3 + i * 4,
+          42 + row * 3,
+          3,
+          2,
+          key && i === (side ? 5 : 2)
+            ? "#ff735e"
+            : row === 0
+              ? "#ffd6b1"
+              : "#fff7ec",
+        );
+    r(11, 48, 15, 2, key ? "#ffb758" : cream);
+    const my = Math.round(mouse * 2);
+    box(38, 40 + my, 13, 13 - my, ink, 3);
+    box(39, 41 + my, 11, 10 - my, mouse ? "#ff907b" : "#96e5e4", 2);
+    r(44, 41 + my, 1, 5, ink);
+    r(39, 46 + my, 11, 1, ink);
+    function paw(x, y) {
+      box(x, y, 11, 8, ink, 3);
+      box(x + 1, y + 1, 9, 6, cream, 2);
+      for (const j of [3, 7]) r(x + j, y + 5, 1, 2, "#e39062");
+    }
+    if (!sleep) {
+      paw(13 + Math.round((side ? 6 : -6) * key), 36 + Math.round(key * 5));
+      paw(37, 36 + Math.round(mouse * 5));
+      for (const [x, pressed] of [
+        [6, key],
+        [50, mouse],
+      ])
+        if (pressed > 0.5) {
+          r(x, 33, 1, 5, ink);
+          r(x - 2, 35, 5, 1, ink);
+          r(x, 34, 1, 3, "#ffed77");
+        }
+    }
+  }
   if (action === "feed") {
     box(17, 40, 21, 8, "#448eb2");
     r(19, 41, 16, 2, "#94e0df");

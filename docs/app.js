@@ -43,7 +43,7 @@ function act(key) {
     pet: ["再摸一下嘛 ♡", "最喜欢你啦！", "喵呜～ 好舒服"][
       (Math.random() * 3) | 0
     ],
-    idle: "喵～ 我是小橘！",
+    idle: "试试打字或点鼠标～",
   }[key];
   $("output").hidden = false;
   timer = setTimeout(() => {
@@ -93,4 +93,29 @@ place();
 tick();
 setInterval(tick, 10000);
 act(sleeping ? "sleep" : "idle");
-setInterval(() => draw(performance.now() / 1000, action), 66);
+
+// The native window passes only two booleans, never key codes or text.
+let keyStart = -Infinity,
+  mouseStart = -Infinity,
+  side = false;
+function pulse(key, mouse) {
+  if (sleeping) return;
+  const now = performance.now();
+  if (key) {
+    side = !side;
+    keyStart = now;
+  }
+  if (mouse) mouseStart = now;
+  render();
+}
+function render() {
+  const now = performance.now();
+  const press = (start) =>
+    Math.max(0, Math.min(1, (225 - (now - start)) / 110));
+  draw(now / 1000, action, press(keyStart), press(mouseStart), side);
+}
+if (!bridge) {
+  window.addEventListener("keydown", () => pulse(true, false));
+  window.addEventListener("pointerdown", () => pulse(false, true));
+}
+setInterval(render, 40);

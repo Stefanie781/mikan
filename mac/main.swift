@@ -63,4 +63,23 @@ window.contentView = web
 let file = Bundle.main.resourceURL!.appendingPathComponent("docs/index.html")
 web.loadFileURL(URL(string: file.absoluteString + "#desktop")!, allowingReadAccessTo: file.deletingLastPathComponent())
 window.orderFrontRegardless()
+// Sample only system-wide aggregate counts. No event tap or input payload.
+struct Activity {
+    static func total(_ type: CGEventType) -> UInt32 {
+        CGEventSource.counterForEventType(.combinedSessionState, eventType: type)
+    }
+    let keys = total(.keyDown)
+    let clicks = total(.leftMouseDown) &+ total(.rightMouseDown) &+ total(.otherMouseDown)
+}
+var last = Activity()
+let sampler = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { _ in
+    let current = Activity()
+    let key = current.keys != last.keys
+    let click = current.clicks != last.clicks
+    last = current
+    if key || click {
+        web.evaluateJavaScript("pulse(\(key),\(click))")
+    }
+}
+sampler.tolerance = 0.005
 app.run()
